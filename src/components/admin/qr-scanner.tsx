@@ -66,11 +66,17 @@ export function AdminQrScanner({ open, onOpenChange, mode = "presenze", onScanSu
                             idAllievo = url.searchParams.get('id');
                         } else if (decodedText.startsWith("sd-allievo:")) {
                             idAllievo = decodedText.split(":")[1];
+                        } else if (decodedText.trim()) {
+                            idAllievo = decodedText.trim();
                         }
                     } catch (e) {
                         // Fallback try regex if not a valid url format but contains id=
                         const match = decodedText.match(/id=([^&]+)/);
-                        if (match) idAllievo = match[1];
+                        if (match) {
+                            idAllievo = match[1];
+                        } else if (decodedText.trim()) {
+                            idAllievo = decodedText.trim();
+                        }
                     }
 
                     if (idAllievo) {

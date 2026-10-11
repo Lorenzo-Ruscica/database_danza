@@ -446,24 +446,6 @@ function ScannerContent() {
 
             setPagamentoFatto(true)
 
-            // Invia la Tessera Definitiva via email se disponibile
-            if (allievo.email) {
-                try {
-                    await fetch('/api/send-tessera-definitiva', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            email: allievo.email,
-                            tessera_numero: allievo.tessera_numero,
-                            nome: `${allievo.nome} ${allievo.cognome}`,
-                            codice_fiscale: allievo.codice_fiscale || ''
-                        })
-                    });
-                } catch (emailErr) {
-                    console.error("Errore invio tessera definitiva:", emailErr)
-                }
-            }
-
             // Notifica e opzione di scaricare subito la ricevuta doppia copia
             const vuoiRicevuta = window.confirm(
                 `Pagamento di € ${importoFinale.toFixed(2)} registrato con successo!\n\nVuoi scaricare/stampare subito la Ricevuta per il socio (in doppia copia per la Stagione 2026/2027)?`

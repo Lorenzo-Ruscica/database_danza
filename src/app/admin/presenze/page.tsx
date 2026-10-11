@@ -39,7 +39,7 @@ export default function PresenzePage() {
     const [isLoading, setIsLoading] = useState(true)
 
     // Stato Giornaliero
-    const [iscritti, setIscritti] = useState<{ id: string, nome: string, presente: boolean }[]>([])
+    const [iscritti, setIscritti] = useState<{ id: string, nome: string, presente: boolean, tessera_numero?: string, codice_fiscale?: string }[]>([])
     const [dataSelezionata, setDataSelezionata] = useState<string>(new Date().toISOString().split('T')[0])
     const [isSavingPresenze, setIsSavingPresenze] = useState(false)
     const [isPrinting, setIsPrinting] = useState(false)
@@ -77,6 +77,8 @@ export default function PresenzePage() {
                         id,
                         nome,
                         cognome,
+                        tessera_numero,
+                        codice_fiscale,
                         iscrizione_pagata
                     )
                 `)
@@ -98,6 +100,8 @@ export default function PresenzePage() {
                         const allievoData = Array.isArray(d.allievi) ? d.allievi[0] : d.allievi;
                         return {
                             id: allievoData.id,
+                            tessera_numero: allievoData.tessera_numero,
+                            codice_fiscale: allievoData.codice_fiscale,
                             nome: `${allievoData.cognome} ${allievoData.nome}`,
                             presente: presentIds.has(allievoData.id)
                         }
@@ -190,7 +194,11 @@ export default function PresenzePage() {
             return;
         }
 
-        const allievoIndex = iscritti.findIndex(i => i.id === idAllievo);
+        const allievoIndex = iscritti.findIndex(i => 
+            i.id === idAllievo || 
+            i.tessera_numero === idAllievo || 
+            (i.codice_fiscale && i.codice_fiscale.toLowerCase() === idAllievo.toLowerCase())
+        );
         
         if (allievoIndex === -1) {
             // L'allievo non è in questa lista, forse non è iscritto a questo corso
@@ -206,13 +214,13 @@ export default function PresenzePage() {
         }
 
         // 1. Aggiorna stato locale immediatamente per feedback visivo
-        setIscritti(prev => prev.map(i => i.id === idAllievo ? { ...i, presente: true } : i));
+        setIscritti(prev => prev.map(i => i.id === allievo.id ? { ...i, presente: true } : i));
 
-        // 2. Salva immediatamente sul DB
+        // 2. Salva immediatamente sul DB con il vero allievo.id
         try {
             const { error } = await supabase.from('presenze').insert({
                 corso_id: corsoSelezionato,
-                allievo_id: idAllievo,
+                allievo_id: allievo.id,
                 data_presenza: dataSelezionata
             });
             if (error) throw error;
@@ -221,7 +229,7 @@ export default function PresenzePage() {
             console.error("Errore salvataggio presenza rapida:", err);
             toast.error(`Errore nel salvare la presenza di ${allievo.nome}`);
             // Rollback in caso di errore
-            setIscritti(prev => prev.map(i => i.id === idAllievo ? { ...i, presente: false } : i));
+            setIscritti(prev => prev.map(i => i.id === allievo.id ? { ...i, presente: false } : i));
         }
     }
 
